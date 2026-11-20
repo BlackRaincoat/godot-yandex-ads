@@ -143,6 +143,9 @@ that guarded against an ad that never closes or a "busy" flag stuck after a fail
   `android { lint { disable 'YandexAdsSdkOutdatedVersion' } }`.
 - The SDK adds `com.google.android.gms.permission.AD_ID`, `INTERNET`, `ACCESS_NETWORK_STATE` and a
   `<queries>` entry for Google Play to the merged manifest.
+- With the `demo-banner-yandex` unit, SDK 8.6.0 was not seen calling the banner `onImpression`
+  callback on a test device (loaded / clicked work, and fullscreen impressions arrive), so
+  `banner_impression` may not fire for demo units. Do not rely on it as the only impression signal.
 - All SDK calls are made on the Android UI thread; signals are delivered to Godot's main loop.
 
 ## Building from source

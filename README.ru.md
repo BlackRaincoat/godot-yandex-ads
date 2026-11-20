@@ -140,6 +140,9 @@ YandexAds.show_banner("demo-banner-yandex")
   `android { lint { disable 'YandexAdsSdkOutdatedVersion' } }`.
 - SDK добавляет в итоговый манифест `com.google.android.gms.permission.AD_ID`, `INTERNET`,
   `ACCESS_NETWORK_STATE` и `<queries>` для Google Play.
+- С демо-блоком `demo-banner-yandex` SDK 8.6.0 на тестовом устройстве не вызывал у баннера колбэк
+  `onImpression` (loaded / clicked работают, у полноэкранных форматов impression приходит), поэтому
+  `banner_impression` для демо-блоков может не прийти. Не делайте его единственным сигналом показа.
 - Все вызовы SDK идут на UI-потоке Android; сигналы доставляются в главный цикл Godot.
 
 ## Сборка из исходников

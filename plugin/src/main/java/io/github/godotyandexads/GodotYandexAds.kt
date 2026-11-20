@@ -111,27 +111,9 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 			ViewGroup.LayoutParams.MATCH_PARENT,
 			ViewGroup.LayoutParams.MATCH_PARENT,
 		)
-		layer.setOnApplyWindowInsetsListener { v, insets ->
-			val l: Int
-			val t: Int
-			val r: Int
-			val b: Int
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-				val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-				l = i.left; t = i.top; r = i.right; b = i.bottom
-			} else {
-				@Suppress("DEPRECATION")
-				l = insets.systemWindowInsetLeft
-				@Suppress("DEPRECATION")
-				t = insets.systemWindowInsetTop
-				@Suppress("DEPRECATION")
-				r = insets.systemWindowInsetRight
-				@Suppress("DEPRECATION")
-				b = insets.systemWindowInsetBottom
-			}
-			v.setPadding(l, t, r, b)
-			insets // do not consume: Godot needs them too
-		}
+		// Godot consumes window insets before they reach plugin views, so read the window's
+		// root insets directly whenever the layer is laid out and keep banners in the safe area.
+		layer.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> applySafeArea(v) }
 		bannerLayer = layer
 		return layer
 	}
@@ -453,6 +435,32 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 	/** Height of the loaded banner in physical pixels (0 if not loaded). */
 	@UsedByGodot
 	fun get_banner_height(adUnitId: String): Int = bannerHeights[adUnitId] ?: 0
+
+	private fun applySafeArea(v: View) {
+		val insets = v.rootWindowInsets ?: return
+		val l: Int
+		val t: Int
+		val r: Int
+		val b: Int
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+			l = i.left; t = i.top; r = i.right; b = i.bottom
+		} else {
+			@Suppress("DEPRECATION")
+			val sw = intArrayOf(
+				insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+				insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
+			)
+			val c = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) insets.displayCutout else null
+			l = maxOf(sw[0], c?.safeInsetLeft ?: 0)
+			t = maxOf(sw[1], c?.safeInsetTop ?: 0)
+			r = maxOf(sw[2], c?.safeInsetRight ?: 0)
+			b = maxOf(sw[3], c?.safeInsetBottom ?: 0)
+		}
+		if (v.paddingLeft != l || v.paddingTop != t || v.paddingRight != r || v.paddingBottom != b) {
+			v.post { v.setPadding(l, t, r, b) }
+		}
+	}
 
 	private fun safeWidthDp(a: Activity, layer: View): Int {
 		val metrics = a.resources.displayMetrics
