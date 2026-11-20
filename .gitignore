@@ -1,0 +1,21 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+# Godot
+.godot/
+demo/android/
+demo/addons/GodotYandexAds/bin/
+demo/addons/GodotYandexAds/*.gd
+demo/addons/GodotYandexAds/plugin.cfg
+*.apk
+*.aab
+*.keystore
+!demo/debug.keystore
+export_credentials.cfg
+
+# build outputs
+/build/
+demo/addons/GodotYandexAds/*.uid
