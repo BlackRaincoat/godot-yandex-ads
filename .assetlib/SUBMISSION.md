@@ -2,6 +2,8 @@
 
 Form: https://godotengine.org/asset-library/asset/submit
 
+Published: https://godotengine.org/asset-library/asset/5615 (asset id 5615, approved 2026-11-21)
+
 | Field | Value |
 |---|---|
 | Asset Name | Godot Yandex Ads (Android) |
@@ -47,4 +49,4 @@ Android only. Tested with Godot 4.6.3 on Android 17.
 
 1. Bump `pluginVersion` in `plugin/build.gradle.kts`, run `./gradlew assemble :plugin:zipAddon`.
 2. Tag, `gh release create vX.Y.Z plugin/build/dist/GodotYandexAds-X.Y.Z.zip`.
-3. In the Asset Library, edit the asset: new Version and Download URL.
+3. In the Asset Library, edit https://godotengine.org/asset-library/asset/5615: new Version and Download URL.

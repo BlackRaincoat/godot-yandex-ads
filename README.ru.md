@@ -18,8 +18,10 @@ Android-плагин для **Godot 4.6+** (архитектура плагин�
 
 ## Установка
 
-1. Скачайте `GodotYandexAds-<версия>.zip` из Releases и распакуйте в проект так, чтобы
-   получилось `res://addons/GodotYandexAds/`. (Или соберите сами — см. ниже.)
+1. В редакторе откройте **AssetLib**, найдите **Godot Yandex Ads** и установите
+   ([страница ассета](https://godotengine.org/asset-library/asset/5615)). Или скачайте
+   `GodotYandexAds-<версия>.zip` из Releases и распакуйте в проект так, чтобы получилось
+   `res://addons/GodotYandexAds/`. (Или соберите сами — см. ниже.)
 2. **Проект → Настройки проекта → Плагины** → включите **Godot Yandex Ads**. Будет добавлен
    autoload `YandexAds`.
 3. **Проект → Установить шаблон сборки Android…**

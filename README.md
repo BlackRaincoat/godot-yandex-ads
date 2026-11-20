@@ -19,8 +19,10 @@ Tested with Godot 4.6.3, SDK 8.6.0 (minSdk 24, compileSdk 36).
 
 ## Installation
 
-1. Download `GodotYandexAds-<version>.zip` from Releases and extract it into your project
-   so that you get `res://addons/GodotYandexAds/`. (Or build it yourself, see below.)
+1. In the editor open **AssetLib**, search for **Godot Yandex Ads** and install it
+   ([asset page](https://godotengine.org/asset-library/asset/5615)). Or download
+   `GodotYandexAds-<version>.zip` from Releases and extract it into your project so that you
+   get `res://addons/GodotYandexAds/`. (Or build it yourself, see below.)
 2. **Project → Project Settings → Plugins** → enable **Godot Yandex Ads**. This adds the
    `YandexAds` autoload.
 3. **Project → Install Android Build Template…**
