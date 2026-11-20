@@ -2,7 +2,7 @@
 
 [Русская версия](README.ru.md)
 
-Android plugin for **Godot 4.2+** (v2 plugin architecture) that integrates
+Android plugin for **Godot 4.6+** (v2 plugin architecture) that integrates
 **Yandex Mobile Ads SDK 8.6.0**: interstitial, rewarded and banner ads, with every SDK
 event exposed as a Godot signal.
 
@@ -28,7 +28,7 @@ Tested with Godot 4.6.3, SDK 8.6.0 (minSdk 24, compileSdk 36).
    **Internet** and **Access Network State** permissions (the SDK manifest also adds them).
 5. Export. The first export downloads the SDK from Maven Central.
 
-Requirements: Godot 4.2+ with the Gradle build, Android min SDK 24 (Godot's default).
+Requirements: Godot 4.6+ with the Gradle build, Android min SDK 24 (Godot's default).
 
 ## Quick start
 

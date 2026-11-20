@@ -88,6 +88,11 @@ val zipAddon by tasks.registering(Zip::class) {
         exclude("**/*.uid", "**/*.import")
         into("addons")
     }
+    // Asset Library recommends shipping the license and docs inside the addon folder.
+    from(rootDir) {
+        include("LICENSE", "README.md", "README.ru.md")
+        into("addons/$pluginName")
+    }
     archiveFileName.set("$pluginName-$pluginVersion.zip")
     destinationDirectory.set(layout.buildDirectory.dir("dist"))
 }

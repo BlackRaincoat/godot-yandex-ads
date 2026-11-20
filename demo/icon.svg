@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#fc3f1d"/><path d="M72 28h-9c-15 0-24 8-24 21 0 11 5 17 15 24l-17 27h13l18-29-6-4c-8-5-11-10-11-18 0-8 5-13 13-13h4v64h12V28z" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="48" fill="#1f2a44"/>
+  <rect x="36" y="60" width="184" height="136" rx="20" fill="#ffcc00"/>
+  <text x="128" y="152" font-family="DejaVu Sans, Arial, sans-serif" font-size="72" font-weight="bold" fill="#1f2a44" text-anchor="middle">ADS</text>
+  <path d="M172 196 l28 30 v-30 z" fill="#ffcc00"/>
+</svg>

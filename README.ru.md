@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-Android-плагин для **Godot 4.2+** (архитектура плагинов v2), подключающий
+Android-плагин для **Godot 4.6+** (архитектура плагинов v2), подключающий
 **Yandex Mobile Ads SDK 8.6.0**: полноэкранная (interstitial), rewarded-реклама и баннеры.
 Все события SDK доступны как сигналы Godot.
 
