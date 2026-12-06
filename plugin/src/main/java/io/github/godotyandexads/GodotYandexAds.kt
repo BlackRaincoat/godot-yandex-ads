@@ -93,6 +93,7 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 	private var bannerLayer: FrameLayout? = null
 	private val banners = HashMap<String, BannerAdView>()
 	private val bannerHeights = ConcurrentHashMap<String, Int>()
+	private val bannerSizes = HashMap<String, Pair<Int, Int>>() // (widthDp, maxHeightDp) requested
 
 	override fun getPluginName(): String = BuildConfig.GODOT_PLUGIN_NAME
 
@@ -122,6 +123,7 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 		for (view in banners.values) view.destroy()
 		banners.clear()
 		bannerHeights.clear()
+		bannerSizes.clear()
 		interstitialLoaders.values.forEach { it.cancelLoading() }
 		rewardedLoaders.values.forEach { it.cancelLoading() }
 		interstitialReady.values.forEach { it.setAdEventListener(null) }
@@ -368,20 +370,31 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 
 	/**
 	 * Creates (or refreshes) a banner and starts loading it. The banner is hidden until
-	 * [show_banner] is called.
+	 * [show_banner] is called. Calling it again with a different size recreates the banner.
 	 *
 	 * @param position "top" or "bottom" (inside the safe area).
 	 * @param maxHeightDp 0 → adaptive sticky banner; > 0 → adaptive inline banner of at most this height.
+	 * @param widthDp 0 → full safe-area width; > 0 → this width, capped at the safe-area width.
 	 */
 	@UsedByGodot
-	fun load_banner(adUnitId: String, position: String, maxHeightDp: Int) {
+	fun load_banner(adUnitId: String, position: String, maxHeightDp: Int, widthDp: Int) {
 		val a = activity ?: return
 		ui {
 			val layer = bannerLayer ?: return@ui
+			val safeWidth = safeWidthDp(a, layer)
+			val width = if (widthDp > 0) minOf(widthDp, safeWidth) else safeWidth
+			val size = width to maxOf(maxHeightDp, 0)
 			var view = banners[adUnitId]
+			var visible = false
+			if (view != null && bannerSizes[adUnitId] != size) {
+				// The SDK fixes a BannerAdView's size on its first load: recreate it to resize.
+				visible = view.visibility == View.VISIBLE
+				removeBanner(adUnitId)
+				view = null
+			}
 			if (view == null) {
 				view = BannerAdView(a)
-				view.visibility = View.INVISIBLE
+				view.visibility = if (visible) View.VISIBLE else View.INVISIBLE
 				view.setBannerAdEventListener(object : BannerAdEventListener {
 					override fun onAdLoaded() {
 						banners[adUnitId]?.let { v ->
@@ -398,7 +411,12 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 					override fun onImpression(impressionData: ImpressionData?) =
 						emit("banner_impression", adUnitId, impressionJson(impressionData))
 				})
+				view.setAdSize(
+					if (size.second > 0) BannerAdSize.inline(a, size.first, size.second)
+					else BannerAdSize.sticky(a, size.first)
+				)
 				banners[adUnitId] = view
+				bannerSizes[adUnitId] = size
 				layer.addView(view)
 			}
 			view.layoutParams = FrameLayout.LayoutParams(
@@ -406,13 +424,6 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 				ViewGroup.LayoutParams.WRAP_CONTENT,
 				Gravity.CENTER_HORIZONTAL or (if (position.equals("top", true)) Gravity.TOP else Gravity.BOTTOM),
 			)
-			if (view.adSize == null) {
-				val widthDp = safeWidthDp(a, layer)
-				view.setAdSize(
-					if (maxHeightDp > 0) BannerAdSize.inline(a, widthDp, maxHeightDp)
-					else BannerAdSize.sticky(a, widthDp)
-				)
-			}
 			view.loadAd(request(adUnitId))
 		}
 	}
@@ -424,8 +435,11 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 	fun hide_banner(adUnitId: String) = ui { banners[adUnitId]?.visibility = View.INVISIBLE }
 
 	@UsedByGodot
-	fun destroy_banner(adUnitId: String) = ui {
+	fun destroy_banner(adUnitId: String) = ui { removeBanner(adUnitId) }
+
+	private fun removeBanner(adUnitId: String) {
 		bannerHeights.remove(adUnitId)
+		bannerSizes.remove(adUnitId)
 		banners.remove(adUnitId)?.let { v ->
 			bannerLayer?.removeView(v)
 			v.destroy()

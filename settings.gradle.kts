@@ -11,6 +11,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Yandex Mobile Ads SDK 8.7.0+ is published only here, not to Maven Central.
+        maven {
+            url = uri("https://ads.maven.yandex.net/")
+            content {
+                includeGroup("com.yandex.android")
+                includeGroupAndSubgroups("com.yandex.ads")
+            }
+        }
     }
 }
 

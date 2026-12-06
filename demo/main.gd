@@ -87,6 +87,12 @@ func _build_ui() -> void:
 			YandexAds.show_banner(BANNER)],
 	])
 	_row(box, [
+		["Banner 320x100", func() -> void:
+			YandexAds.load_banner(BANNER, "bottom", 100, 320)
+			YandexAds.show_banner(BANNER)],
+		["Banner height?", func() -> void: _add_log("banner height px = %d" % YandexAds.get_banner_height(BANNER))],
+	])
+	_row(box, [
 		["Hide banner", func() -> void: YandexAds.hide_banner(BANNER)],
 		["Destroy banner", func() -> void: YandexAds.destroy_banner(BANNER)],
 	])

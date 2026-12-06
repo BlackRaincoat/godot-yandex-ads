@@ -8,9 +8,9 @@ plugins {
 // Single source of truth for versions; also used to generate the editor export plugin.
 val pluginName = "GodotYandexAds"
 val pluginPackageName = "io.github.godotyandexads"
-val pluginVersion = "1.0.0"
+val pluginVersion = "1.1.0"
 val godotVersion = "4.6.3.stable"
-val yandexAdsVersion = "8.6.0"
+val yandexAdsVersion = "8.7.1"
 
 android {
     namespace = pluginPackageName
@@ -90,7 +90,7 @@ val zipAddon by tasks.registering(Zip::class) {
     }
     // Asset Library recommends shipping the license and docs inside the addon folder.
     from(rootDir) {
-        include("LICENSE", "README.md", "README.ru.md")
+        include("LICENSE", "README.md", "README.ru.md", "CHANGELOG.md")
         into("addons/$pluginName")
     }
     archiveFileName.set("$pluginName-$pluginVersion.zip")

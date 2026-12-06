@@ -3,6 +3,8 @@ extends EditorPlugin
 
 const PLUGIN_NAME := "@PLUGIN_NAME@"
 const YANDEX_ADS_DEPENDENCY := "com.yandex.android:mobileads:@YANDEX_ADS_VERSION@"
+# Yandex Mobile Ads SDK 8.7.0+ is published only to the Yandex Maven repository.
+const YANDEX_MAVEN_REPO := "https://ads.maven.yandex.net/"
 const AUTOLOAD_NAME := "YandexAds"
 
 var _export_plugin: AndroidExportPlugin
@@ -42,3 +44,6 @@ class AndroidExportPlugin extends EditorExportPlugin:
 
 	func _get_android_dependencies(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
 		return PackedStringArray([YANDEX_ADS_DEPENDENCY])
+
+	func _get_android_dependencies_maven_repos(platform: EditorExportPlatform, debug: bool) -> PackedStringArray:
+		return PackedStringArray([YANDEX_MAVEN_REPO])

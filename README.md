@@ -3,7 +3,7 @@
 [Русская версия](README.ru.md)
 
 Android plugin for **Godot 4.6+** (v2 plugin architecture) that integrates
-**Yandex Mobile Ads SDK 8.6.0**: interstitial, rewarded and banner ads, with every SDK
+**Yandex Mobile Ads SDK 8.7.1**: interstitial, rewarded and banner ads, with every SDK
 event exposed as a Godot signal.
 
 - Written in Kotlin, targets the current SDK 8.x API (`YandexAds`, `AdRequest`, loaders).
@@ -15,7 +15,7 @@ event exposed as a Godot signal.
 - The SDK is pulled by Gradle at export time (not bundled), so you can bump it without
   rebuilding the plugin.
 
-Tested with Godot 4.6.3, SDK 8.6.0 (minSdk 24, compileSdk 36).
+Tested with Godot 4.6.3, SDK 8.7.1 (minSdk 24, compileSdk 36).
 
 ## Installation
 
@@ -28,7 +28,10 @@ Tested with Godot 4.6.3, SDK 8.6.0 (minSdk 24, compileSdk 36).
 3. **Project → Install Android Build Template…**
 4. In the Android export preset enable **Gradle Build → Use Gradle Build**, and the
    **Internet** and **Access Network State** permissions (the SDK manifest also adds them).
-5. Export. The first export downloads the SDK from Maven Central.
+5. Export. The first export downloads the SDK. Since 8.7.0 Yandex publishes the SDK only to
+   its own Maven repository `https://ads.maven.yandex.net/` (not Maven Central); the plugin
+   adds this repository to the Gradle build automatically. Its other dependencies still come
+   from Maven Central.
 
 Requirements: Godot 4.6+ with the Gradle build, Android min SDK 24 (Godot's default).
 
@@ -59,6 +62,9 @@ Banner:
 ```gdscript
 YandexAds.load_banner("demo-banner-yandex", "bottom")  # adaptive sticky, full safe-area width
 YandexAds.show_banner("demo-banner-yandex")
+
+# Inline banner 320 dp wide, at most 100 dp high:
+YandexAds.load_banner("demo-banner-yandex", "bottom", 100, 320)
 ```
 
 ## API (`YandexAds` autoload)
@@ -75,7 +81,7 @@ YandexAds.show_banner("demo-banner-yandex")
 | `show_interstitial(id) -> bool` | Shows and consumes the loaded ad. `false` + `interstitial_failed_to_show` if nothing is loaded. |
 | `destroy_interstitial(id)` | Drops a loaded ad / cancels a load. |
 | `load_rewarded(id)`, `is_rewarded_loaded(id)`, `is_rewarded_loading(id)`, `show_rewarded(id) -> bool`, `destroy_rewarded(id)` | Same for rewarded. |
-| `load_banner(id, position = "bottom", max_height_dp = 0)` | Creates or refreshes a banner. `position`: `"top"` / `"bottom"` (inside the safe area). `max_height_dp = 0` → adaptive sticky, `> 0` → adaptive inline up to that height. Hidden until `show_banner`. |
+| `load_banner(id, position = "bottom", max_height_dp = 0, width_dp = 0)` | Creates or refreshes a banner. `position`: `"top"` / `"bottom"` (inside the safe area). `max_height_dp = 0` → adaptive sticky, `> 0` → adaptive inline up to that height. `width_dp = 0` → full safe-area width, `> 0` → that width (capped at the safe-area width). Calling it again with a different size recreates the banner. Hidden until `show_banner`. |
 | `show_banner(id)`, `hide_banner(id)`, `destroy_banner(id)` | |
 | `get_banner_height(id) -> int` | Banner height in physical pixels, 0 until loaded. |
 
@@ -119,7 +125,7 @@ Grant rewards on `rewarded_rewarded`, not on `rewarded_dismissed`.
 | `show_interstitial()` | `show_interstitial(id)` |
 | `load_rewarded_video()` / `show_rewarded_video()` | `load_rewarded(id)` / `show_rewarded(id)` |
 | `is_rewarded_video_loaded()` | `is_rewarded_loaded(id)` |
-| `load_banner()` + `banner_on_top`, `banner_width`, `banner_height` | `load_banner(id, "top" or "bottom", max_height_dp)` |
+| `load_banner()` + `banner_on_top`, `banner_width`, `banner_height` | `load_banner(id, "top" or "bottom", banner_height, banner_width)` (height in dp first, then width) |
 | `get_banner_dimension()` | `get_banner_height(id)` |
 | `interstitial_loaded` | `interstitial_loaded(id)` |
 | `interstitial_failed_to_load(code)` | `interstitial_failed_to_load(id, code, message)` |
@@ -136,16 +142,19 @@ that guarded against an ad that never closes or a "busy" flag stuck after a fail
 ## Known notes
 
 - **Play Console "edge-to-edge deprecated API" warning** in `yads.*` classes comes from inside
-  the Yandex SDK (8.6.0 still calls `Window.setStatusBarColor/setNavigationBarColor`). The plugin
+  the Yandex SDK (8.7.1 still calls `Window.setStatusBarColor/setNavigationBarColor`). The plugin
   cannot fix it; it is a warning, not a rejection.
 - The SDK ships a lint check `YandexAdsSdkOutdatedVersion` that flags an outdated SDK in release
   builds. Godot's build template sets `abortOnError false`, so it does not break exports by default.
   If your customized template does fail on it, update the SDK version in `export_plugin.gd`
   (`YANDEX_ADS_DEPENDENCY`) or disable the check in `android/build/build.gradle`:
   `android { lint { disable 'YandexAdsSdkOutdatedVersion' } }`.
+- The SDK version is a single line in `addons/GodotYandexAds/export_plugin.gd`
+  (`YANDEX_ADS_DEPENDENCY`). Any 8.x release works with this plugin; versions up to 8.6.0 are
+  also on Maven Central, newer ones only in the Yandex repository.
 - The SDK adds `com.google.android.gms.permission.AD_ID`, `INTERNET`, `ACCESS_NETWORK_STATE` and a
   `<queries>` entry for Google Play to the merged manifest.
-- With the `demo-banner-yandex` unit, SDK 8.6.0 was not seen calling the banner `onImpression`
+- With the `demo-banner-yandex` unit, SDK 8.6.0 and 8.7.1 were not seen calling the banner `onImpression`
   callback on a test device (loaded / clicked work, and fullscreen impressions arrive), so
   `banner_impression` may not fire for demo units. Do not rely on it as the only impression signal.
 - All SDK calls are made on the Android UI thread; signals are delivered to Godot's main loop.

@@ -189,9 +189,11 @@ func destroy_rewarded(ad_unit_id: String) -> void:
 ## Creates (or refreshes) a banner, hidden until [method show_banner].
 ## [param position] is [code]"top"[/code] or [code]"bottom"[/code] (inside the safe area).
 ## [param max_height_dp] 0 = adaptive sticky banner, > 0 = adaptive inline banner up to that height.
-func load_banner(ad_unit_id: String, position: String = "bottom", max_height_dp: int = 0) -> void:
+## [param width_dp] 0 = full safe-area width, > 0 = that width (capped at the safe-area width).
+## Calling it again with a different size recreates the banner.
+func load_banner(ad_unit_id: String, position: String = "bottom", max_height_dp: int = 0, width_dp: int = 0) -> void:
 	if _plugin:
-		_plugin.load_banner(ad_unit_id, position, max_height_dp)
+		_plugin.load_banner(ad_unit_id, position, max_height_dp, width_dp)
 	else:
 		banner_failed_to_load.emit.call_deferred(ad_unit_id, ERROR_NOT_AVAILABLE, "Yandex Ads is not available on this platform")
 
