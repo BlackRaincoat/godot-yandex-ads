@@ -43,7 +43,7 @@ Quick start:
 
 Includes migration notes from noctisalamandra/godot-yandex-ads-android. Documentation in English and Russian in the repository README.
 
-Android only. Tested with Godot 4.6.3 on Android 17.
+Android only. Tested with Godot 4.6.3 and 4.7.2 on Android 17.
 ```
 
 ## Updating a release

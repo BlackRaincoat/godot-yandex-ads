@@ -15,7 +15,7 @@ event exposed as a Godot signal.
 - The SDK is pulled by Gradle at export time (not bundled), so you can bump it without
   rebuilding the plugin.
 
-Tested with Godot 4.6.3, SDK 8.7.1 (minSdk 24, compileSdk 36).
+Tested with Godot 4.6.3 and 4.7.2, SDK 8.7.1 (minSdk 24, compileSdk 36).
 
 ## Installation
 
