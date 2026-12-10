@@ -48,6 +48,10 @@ Android only. Tested with Godot 4.6.3 and 4.7.2 on Android 17.
 
 ## Updating a release
 
+Pending for the next edit: the live description still says "Tested with Godot 4.6.3"; the next
+edit should use the Description above ("Tested with Godot 4.6.3 and 4.7.2"). Submit only one edit at a
+time: a second edit while one is pending is rejected as a duplicate.
+
 1. Bump `pluginVersion` in `plugin/build.gradle.kts`, run `./gradlew assemble :plugin:zipAddon`.
 2. Tag, `gh release create vX.Y.Z plugin/build/dist/GodotYandexAds-X.Y.Z.zip`.
 3. In the Asset Library, edit https://godotengine.org/asset-library/asset/5615: new Version and Download URL.
