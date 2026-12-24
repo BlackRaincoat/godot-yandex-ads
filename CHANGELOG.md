@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 — 2026-12-24
+
+- Yandex Mobile Ads SDK 8.8.1. `banner_impression` now arrives for the demo banner unit too.
+- App open ads: `load_app_open()`, `is_app_open_loaded()`, `is_app_open_loading()`,
+  `show_app_open()`, `destroy_app_open()`, `app_open_*` signals and `DEMO_APP_OPEN`.
+- README: table of supported ad formats.
+- Demo: app open buttons and showing an app open ad when the game is resumed.
+- Tested with Godot 4.6.3, 4.7.2 and 4.8.
+
 ## 1.1.0 — 2026-12-07
 
 - Yandex Mobile Ads SDK 8.7.1. Since 8.7.0 the SDK is published only to the Yandex Maven

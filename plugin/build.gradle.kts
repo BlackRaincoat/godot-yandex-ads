@@ -8,9 +8,9 @@ plugins {
 // Single source of truth for versions; also used to generate the editor export plugin.
 val pluginName = "GodotYandexAds"
 val pluginPackageName = "io.github.godotyandexads"
-val pluginVersion = "1.1.0"
+val pluginVersion = "1.2.0"
 val godotVersion = "4.6.3.stable"
-val yandexAdsVersion = "8.7.1"
+val yandexAdsVersion = "8.8.1"
 
 android {
     namespace = pluginPackageName

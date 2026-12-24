@@ -3,7 +3,7 @@
 [Русская версия](README.ru.md)
 
 Android plugin for **Godot 4.6+** (v2 plugin architecture) that integrates
-**Yandex Mobile Ads SDK 8.7.1**: interstitial, rewarded and banner ads, with every SDK
+**Yandex Mobile Ads SDK 8.8.1**: interstitial, rewarded, app open and banner ads, with every SDK
 event exposed as a Godot signal.
 
 - Written in Kotlin, targets the current SDK 8.x API (`YandexAds`, `AdRequest`, loaders).
@@ -15,7 +15,21 @@ event exposed as a Godot signal.
 - The SDK is pulled by Gradle at export time (not bundled), so you can bump it without
   rebuilding the plugin.
 
-Tested with Godot 4.6.3 and 4.7.2, SDK 8.7.1 (minSdk 24, compileSdk 36).
+Tested with Godot 4.6.3, 4.7.2 and 4.8, SDK 8.8.1 (minSdk 24, compileSdk 36).
+
+## Supported ad formats
+
+| Yandex SDK format | Plugin |
+|---|---|
+| Interstitial | ✅ `load_interstitial` / `show_interstitial` |
+| Rewarded | ✅ `load_rewarded` / `show_rewarded` |
+| App open | ✅ `load_app_open` / `show_app_open` |
+| Adaptive sticky banner | ✅ `load_banner` (default) |
+| Adaptive inline banner | ✅ `load_banner` with `max_height_dp > 0` |
+| Native, ad feed | ❌ need Android views laid out by the app, which Godot's own UI cannot provide |
+| InStream | ❌ for apps with a video player |
+| TV devices (CTV) | ❌ separate SDK |
+| Offerwall (SDK 8.8+) | ❌ optional Yandex library that also pulls in the Tapjoy SDK |
 
 ## Installation
 
@@ -57,6 +71,27 @@ func _on_reward(_id: String, type: String, amount: int) -> void:
 	print("Reward: ", amount, " ", type)
 ```
 
+App open (shown when the player returns to the game):
+
+```gdscript
+const APP_OPEN := "demo-appopenad-yandex"
+var _fullscreen_ad_open := false
+
+func _ready() -> void:
+	for format in ["interstitial", "rewarded", "app_open"]:
+		YandexAds.connect(format + "_shown", func(_id): _fullscreen_ad_open = true)
+	YandexAds.app_open_dismissed.connect(func(_id): YandexAds.load_app_open(APP_OPEN))
+	YandexAds.load_app_open(APP_OPEN)
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_RESUMED:
+		return
+	if _fullscreen_ad_open:  # closing an ad also resumes the game
+		_fullscreen_ad_open = false
+	elif YandexAds.is_app_open_loaded(APP_OPEN):
+		YandexAds.show_app_open(APP_OPEN)
+```
+
 Banner:
 
 ```gdscript
@@ -81,27 +116,28 @@ YandexAds.load_banner("demo-banner-yandex", "bottom", 100, 320)
 | `show_interstitial(id) -> bool` | Shows and consumes the loaded ad. `false` + `interstitial_failed_to_show` if nothing is loaded. |
 | `destroy_interstitial(id)` | Drops a loaded ad / cancels a load. |
 | `load_rewarded(id)`, `is_rewarded_loaded(id)`, `is_rewarded_loading(id)`, `show_rewarded(id) -> bool`, `destroy_rewarded(id)` | Same for rewarded. |
+| `load_app_open(id)`, `is_app_open_loaded(id)`, `is_app_open_loading(id)`, `show_app_open(id) -> bool`, `destroy_app_open(id)` | Same for app open ads. The plugin never shows them by itself: you decide when. |
 | `load_banner(id, position = "bottom", max_height_dp = 0, width_dp = 0)` | Creates or refreshes a banner. `position`: `"top"` / `"bottom"` (inside the safe area). `max_height_dp = 0` → adaptive sticky, `> 0` → adaptive inline up to that height. `width_dp = 0` → full safe-area width, `> 0` → that width (capped at the safe-area width). Calling it again with a different size recreates the banner. Hidden until `show_banner`. |
 | `show_banner(id)`, `hide_banner(id)`, `destroy_banner(id)` | |
 | `get_banner_height(id) -> int` | Banner height in physical pixels, 0 until loaded. |
 
-Constants: `DEMO_INTERSTITIAL`, `DEMO_REWARDED`, `DEMO_BANNER` (Yandex demo units that always fill),
+Constants: `DEMO_INTERSTITIAL`, `DEMO_REWARDED`, `DEMO_APP_OPEN`, `DEMO_BANNER` (Yandex demo units that always fill),
 `ERROR_NOT_AVAILABLE = -1`.
 
 ## Signals
 
 All signals start with `ad_unit_id: String`.
 
-| Interstitial | Rewarded | Banner |
-|---|---|---|
-| `interstitial_loaded(id)` | `rewarded_loaded(id)` | `banner_loaded(id)` |
-| `interstitial_failed_to_load(id, code: int, message)` | `rewarded_failed_to_load(id, code, message)` | `banner_failed_to_load(id, code, message)` |
-| `interstitial_shown(id)` | `rewarded_shown(id)` | |
-| `interstitial_failed_to_show(id, message)` | `rewarded_failed_to_show(id, message)` | |
-| `interstitial_impression(id, json)` | `rewarded_impression(id, json)` | `banner_impression(id, json)` |
-| `interstitial_clicked(id)` | `rewarded_clicked(id)` | `banner_clicked(id)` |
-| `interstitial_dismissed(id)` | `rewarded_dismissed(id)` | |
-| | `rewarded_rewarded(id, type: String, amount: int)` | |
+| Interstitial | Rewarded | App open | Banner |
+|---|---|---|---|
+| `interstitial_loaded(id)` | `rewarded_loaded(id)` | `app_open_loaded(id)` | `banner_loaded(id)` |
+| `interstitial_failed_to_load(id, code: int, message)` | `rewarded_failed_to_load(id, code, message)` | `app_open_failed_to_load(id, code, message)` | `banner_failed_to_load(id, code, message)` |
+| `interstitial_shown(id)` | `rewarded_shown(id)` | `app_open_shown(id)` | |
+| `interstitial_failed_to_show(id, message)` | `rewarded_failed_to_show(id, message)` | `app_open_failed_to_show(id, message)` | |
+| `interstitial_impression(id, json)` | `rewarded_impression(id, json)` | `app_open_impression(id, json)` | `banner_impression(id, json)` |
+| `interstitial_clicked(id)` | `rewarded_clicked(id)` | `app_open_clicked(id)` | `banner_clicked(id)` |
+| `interstitial_dismissed(id)` | `rewarded_dismissed(id)` | `app_open_dismissed(id)` | |
+| | `rewarded_rewarded(id, type: String, amount: int)` | | |
 
 Plus `initialized()`. `json` is `ImpressionData.rawData` (may be empty). Error codes are
 `AdRequestError.code` values from the SDK; `-1` means the plugin is not available.
@@ -142,7 +178,7 @@ that guarded against an ad that never closes or a "busy" flag stuck after a fail
 ## Known notes
 
 - **Play Console "edge-to-edge deprecated API" warning** in `yads.*` classes comes from inside
-  the Yandex SDK (8.7.1 still calls `Window.setStatusBarColor/setNavigationBarColor`). The plugin
+  the Yandex SDK (8.8.1 still calls `Window.setStatusBarColor/setNavigationBarColor`). The plugin
   cannot fix it; it is a warning, not a rejection.
 - The SDK ships a lint check `YandexAdsSdkOutdatedVersion` that flags an outdated SDK in release
   builds. Godot's build template sets `abortOnError false`, so it does not break exports by default.
@@ -152,11 +188,10 @@ that guarded against an ad that never closes or a "busy" flag stuck after a fail
 - The SDK version is a single line in `addons/GodotYandexAds/export_plugin.gd`
   (`YANDEX_ADS_DEPENDENCY`). Any 8.x release works with this plugin; versions up to 8.6.0 are
   also on Maven Central, newer ones only in the Yandex repository.
-- The SDK adds `com.google.android.gms.permission.AD_ID`, `INTERNET`, `ACCESS_NETWORK_STATE` and a
-  `<queries>` entry for Google Play to the merged manifest.
-- With the `demo-banner-yandex` unit, SDK 8.6.0 and 8.7.1 were not seen calling the banner `onImpression`
-  callback on a test device (loaded / clicked work, and fullscreen impressions arrive), so
-  `banner_impression` may not fire for demo units. Do not rely on it as the only impression signal.
+- The SDK adds `com.google.android.gms.permission.AD_ID`, `INTERNET`, `ACCESS_NETWORK_STATE` and
+  `<queries>` entries for Google Play, Custom Tabs and https browsers to the merged manifest.
+- `banner_impression` arrives for the `demo-banner-yandex` unit with SDK 8.8.1. With SDK 8.6.0 and
+  8.7.1 it was not seen on a test device, so do not rely on it if you pin an older SDK version.
 - All SDK calls are made on the Android UI thread; signals are delivered to Godot's main loop.
 
 ## Building from source

@@ -3,7 +3,8 @@
 [English version](README.md)
 
 Android-плагин для **Godot 4.6+** (архитектура плагинов v2), подключающий
-**Yandex Mobile Ads SDK 8.7.1**: полноэкранная (interstitial), rewarded-реклама и баннеры.
+**Yandex Mobile Ads SDK 8.8.1**: полноэкранная (interstitial), rewarded-реклама, реклама при открытии
+приложения (app open) и баннеры.
 Все события SDK доступны как сигналы Godot.
 
 - Kotlin, актуальный API SDK 8.x (`YandexAds`, `AdRequest`, загрузчики).
@@ -14,7 +15,21 @@ Android-плагин для **Godot 4.6+** (архитектура плагин�
   ошибкой с кодом `-1`, и игра идёт по той же ветке, что и при отсутствии рекламы.
 - SDK подтягивается Gradle при экспорте (не вшит в AAR) — его можно обновить без пересборки плагина.
 
-Проверено на Godot 4.6.3 и 4.7.2, SDK 8.7.1 (minSdk 24, compileSdk 36).
+Проверено на Godot 4.6.3, 4.7.2 и 4.8, SDK 8.8.1 (minSdk 24, compileSdk 36).
+
+## Поддерживаемые форматы рекламы
+
+| Формат в SDK Яндекса | Плагин |
+|---|---|
+| Межстраничная (interstitial) | ✅ `load_interstitial` / `show_interstitial` |
+| С вознаграждением (rewarded) | ✅ `load_rewarded` / `show_rewarded` |
+| При открытии приложения (app open) | ✅ `load_app_open` / `show_app_open` |
+| Адаптивный sticky-баннер | ✅ `load_banner` (по умолчанию) |
+| Адаптивный inline-баннер | ✅ `load_banner` с `max_height_dp > 0` |
+| Нативная, рекламная лента | ❌ нужны Android View, которые верстает приложение; интерфейс Godot этого не даёт |
+| InStream | ❌ для приложений с видеоплеером |
+| ТВ-устройства (CTV) | ❌ отдельный SDK |
+| Offerwall (SDK 8.8+) | ❌ отдельная библиотека Яндекса, которая тянет ещё и SDK Tapjoy |
 
 ## Установка
 
@@ -54,6 +69,27 @@ func _on_reward(_id: String, type: String, amount: int) -> void:
 	print("Награда: ", amount, " ", type)
 ```
 
+App open (показ, когда игрок возвращается в игру):
+
+```gdscript
+const APP_OPEN := "demo-appopenad-yandex"
+var _fullscreen_ad_open := false
+
+func _ready() -> void:
+	for format in ["interstitial", "rewarded", "app_open"]:
+		YandexAds.connect(format + "_shown", func(_id): _fullscreen_ad_open = true)
+	YandexAds.app_open_dismissed.connect(func(_id): YandexAds.load_app_open(APP_OPEN))
+	YandexAds.load_app_open(APP_OPEN)
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_RESUMED:
+		return
+	if _fullscreen_ad_open:  # закрытие рекламы тоже возобновляет игру
+		_fullscreen_ad_open = false
+	elif YandexAds.is_app_open_loaded(APP_OPEN):
+		YandexAds.show_app_open(APP_OPEN)
+```
+
 Баннер:
 
 ```gdscript
@@ -78,27 +114,28 @@ YandexAds.load_banner("demo-banner-yandex", "bottom", 100, 320)
 | `show_interstitial(id) -> bool` | Показывает и «расходует» загруженную рекламу. `false` + `interstitial_failed_to_show`, если загружать нечего. |
 | `destroy_interstitial(id)` | Выбрасывает загруженную рекламу / отменяет загрузку. |
 | `load_rewarded(id)`, `is_rewarded_loaded(id)`, `is_rewarded_loading(id)`, `show_rewarded(id) -> bool`, `destroy_rewarded(id)` | То же для rewarded. |
+| `load_app_open(id)`, `is_app_open_loaded(id)`, `is_app_open_loading(id)`, `show_app_open(id) -> bool`, `destroy_app_open(id)` | То же для app open. Сам плагин эту рекламу не показывает: момент показа выбираете вы. |
 | `load_banner(id, position = "bottom", max_height_dp = 0, width_dp = 0)` | Создаёт или обновляет баннер. `position`: `"top"` / `"bottom"` (внутри безопасной зоны). `max_height_dp = 0` — адаптивный sticky, `> 0` — адаптивный inline не выше заданного. `width_dp = 0` — во всю ширину безопасной зоны, `> 0` — заданная ширина (не шире безопасной зоны). Повторный вызов с другим размером пересоздаёт баннер. Скрыт до `show_banner`. |
 | `show_banner(id)`, `hide_banner(id)`, `destroy_banner(id)` | |
 | `get_banner_height(id) -> int` | Высота баннера в физических пикселях, 0 до загрузки. |
 
-Константы: `DEMO_INTERSTITIAL`, `DEMO_REWARDED`, `DEMO_BANNER` (демо-блоки Яндекса, всегда
+Константы: `DEMO_INTERSTITIAL`, `DEMO_REWARDED`, `DEMO_APP_OPEN`, `DEMO_BANNER` (демо-блоки Яндекса, всегда
 отдают рекламу), `ERROR_NOT_AVAILABLE = -1`.
 
 ## Сигналы
 
 Первый аргумент всех сигналов — `ad_unit_id: String`.
 
-| Interstitial | Rewarded | Баннер |
-|---|---|---|
-| `interstitial_loaded(id)` | `rewarded_loaded(id)` | `banner_loaded(id)` |
-| `interstitial_failed_to_load(id, code: int, message)` | `rewarded_failed_to_load(id, code, message)` | `banner_failed_to_load(id, code, message)` |
-| `interstitial_shown(id)` | `rewarded_shown(id)` | |
-| `interstitial_failed_to_show(id, message)` | `rewarded_failed_to_show(id, message)` | |
-| `interstitial_impression(id, json)` | `rewarded_impression(id, json)` | `banner_impression(id, json)` |
-| `interstitial_clicked(id)` | `rewarded_clicked(id)` | `banner_clicked(id)` |
-| `interstitial_dismissed(id)` | `rewarded_dismissed(id)` | |
-| | `rewarded_rewarded(id, type: String, amount: int)` | |
+| Interstitial | Rewarded | App open | Баннер |
+|---|---|---|---|
+| `interstitial_loaded(id)` | `rewarded_loaded(id)` | `app_open_loaded(id)` | `banner_loaded(id)` |
+| `interstitial_failed_to_load(id, code: int, message)` | `rewarded_failed_to_load(id, code, message)` | `app_open_failed_to_load(id, code, message)` | `banner_failed_to_load(id, code, message)` |
+| `interstitial_shown(id)` | `rewarded_shown(id)` | `app_open_shown(id)` | |
+| `interstitial_failed_to_show(id, message)` | `rewarded_failed_to_show(id, message)` | `app_open_failed_to_show(id, message)` | |
+| `interstitial_impression(id, json)` | `rewarded_impression(id, json)` | `app_open_impression(id, json)` | `banner_impression(id, json)` |
+| `interstitial_clicked(id)` | `rewarded_clicked(id)` | `app_open_clicked(id)` | `banner_clicked(id)` |
+| `interstitial_dismissed(id)` | `rewarded_dismissed(id)` | `app_open_dismissed(id)` | |
+| | `rewarded_rewarded(id, type: String, amount: int)` | | |
 
 Плюс `initialized()`. `json` — это `ImpressionData.rawData` (может быть пустым). Коды ошибок —
 `AdRequestError.code` из SDK; `-1` — плагин недоступен.
@@ -139,7 +176,7 @@ YandexAds.load_banner("demo-banner-yandex", "bottom", 100, 320)
 ## Известные особенности
 
 - **Предупреждение Play Console про устаревший edge-to-edge API** в классах `yads.*` идёт из
-  самого SDK Яндекса (8.7.1 всё ещё вызывает `Window.setStatusBarColor/setNavigationBarColor`).
+  самого SDK Яндекса (8.8.1 всё ещё вызывает `Window.setStatusBarColor/setNavigationBarColor`).
   Плагин это исправить не может; это предупреждение, а не отказ в публикации.
 - В SDK есть lint-проверка `YandexAdsSdkOutdatedVersion`, которая ругается на устаревший SDK в
   release-сборке. В шаблоне сборки Godot стоит `abortOnError false`, поэтому по умолчанию экспорт не
@@ -150,10 +187,9 @@ YandexAds.load_banner("demo-banner-yandex", "bottom", 100, 320)
   (`YANDEX_ADS_DEPENDENCY`). С плагином работает любая 8.x; версии до 8.6.0 есть и на Maven
   Central, более новые — только в репозитории Яндекса.
 - SDK добавляет в итоговый манифест `com.google.android.gms.permission.AD_ID`, `INTERNET`,
-  `ACCESS_NETWORK_STATE` и `<queries>` для Google Play.
-- С демо-блоком `demo-banner-yandex` SDK 8.6.0 и 8.7.1 на тестовом устройстве не вызывали у баннера колбэк
-  `onImpression` (loaded / clicked работают, у полноэкранных форматов impression приходит), поэтому
-  `banner_impression` для демо-блоков может не прийти. Не делайте его единственным сигналом показа.
+  `ACCESS_NETWORK_STATE` и `<queries>` для Google Play, Custom Tabs и https-браузеров.
+- С SDK 8.8.1 `banner_impression` приходит и для демо-блока `demo-banner-yandex`. С SDK 8.6.0 и 8.7.1
+  на тестовом устройстве он не приходил, поэтому не полагайтесь на него, если закрепили старую версию SDK.
 - Все вызовы SDK идут на UI-потоке Android; сигналы доставляются в главный цикл Godot.
 
 ## Сборка из исходников

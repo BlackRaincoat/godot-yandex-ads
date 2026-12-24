@@ -25,6 +25,14 @@ signal rewarded_clicked(ad_unit_id: String)
 signal rewarded_dismissed(ad_unit_id: String)
 signal rewarded_rewarded(ad_unit_id: String, reward_type: String, amount: int)
 
+signal app_open_loaded(ad_unit_id: String)
+signal app_open_failed_to_load(ad_unit_id: String, code: int, message: String)
+signal app_open_shown(ad_unit_id: String)
+signal app_open_failed_to_show(ad_unit_id: String, message: String)
+signal app_open_impression(ad_unit_id: String, impression_json: String)
+signal app_open_clicked(ad_unit_id: String)
+signal app_open_dismissed(ad_unit_id: String)
+
 signal banner_loaded(ad_unit_id: String)
 signal banner_failed_to_load(ad_unit_id: String, code: int, message: String)
 signal banner_impression(ad_unit_id: String, impression_json: String)
@@ -36,6 +44,7 @@ const ERROR_NOT_AVAILABLE := -1
 ## Yandex demo ad units: always fill, use them while developing.
 const DEMO_INTERSTITIAL := "demo-interstitial-yandex"
 const DEMO_REWARDED := "demo-rewarded-yandex"
+const DEMO_APP_OPEN := "demo-appopenad-yandex"
 const DEMO_BANNER := "demo-banner-yandex"
 
 const _SIGNALS := [
@@ -46,6 +55,9 @@ const _SIGNALS := [
 	"rewarded_loaded", "rewarded_failed_to_load", "rewarded_shown",
 	"rewarded_failed_to_show", "rewarded_impression", "rewarded_clicked",
 	"rewarded_dismissed", "rewarded_rewarded",
+	"app_open_loaded", "app_open_failed_to_load", "app_open_shown",
+	"app_open_failed_to_show", "app_open_impression", "app_open_clicked",
+	"app_open_dismissed",
 	"banner_loaded", "banner_failed_to_load", "banner_impression", "banner_clicked",
 ]
 
@@ -182,6 +194,38 @@ func show_rewarded(ad_unit_id: String) -> bool:
 func destroy_rewarded(ad_unit_id: String) -> void:
 	if _plugin:
 		_plugin.destroy_rewarded(ad_unit_id)
+
+
+# --- App open ------------------------------------------------------------------------------------
+
+## Emits [signal app_open_loaded] or [signal app_open_failed_to_load].
+func load_app_open(ad_unit_id: String) -> void:
+	if _plugin:
+		_plugin.load_app_open(ad_unit_id)
+	else:
+		app_open_failed_to_load.emit.call_deferred(ad_unit_id, ERROR_NOT_AVAILABLE, "Yandex Ads is not available on this platform")
+
+
+func is_app_open_loaded(ad_unit_id: String) -> bool:
+	return _plugin.is_app_open_loaded(ad_unit_id) if _plugin else false
+
+
+func is_app_open_loading(ad_unit_id: String) -> bool:
+	return _plugin.is_app_open_loading(ad_unit_id) if _plugin else false
+
+
+## Returns false and emits [signal app_open_failed_to_show] if nothing is loaded.
+## A shown ad is consumed: load the next one after [signal app_open_dismissed].
+func show_app_open(ad_unit_id: String) -> bool:
+	if _plugin:
+		return _plugin.show_app_open(ad_unit_id)
+	app_open_failed_to_show.emit.call_deferred(ad_unit_id, "Yandex Ads is not available on this platform")
+	return false
+
+
+func destroy_app_open(ad_unit_id: String) -> void:
+	if _plugin:
+		_plugin.destroy_app_open(ad_unit_id)
 
 
 # --- Banner --------------------------------------------------------------------------------------

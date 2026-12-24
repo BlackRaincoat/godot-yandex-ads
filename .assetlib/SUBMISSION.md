@@ -9,11 +9,11 @@ Published: https://godotengine.org/asset-library/asset/5615 (asset id 5615, appr
 | Asset Name | Godot Yandex Ads (Android) |
 | Category | Tools |
 | Godot version | 4.6 |
-| Version | 1.1.0 |
+| Version | 1.2.0 |
 | Repository host | Custom |
 | Repository URL | https://github.com/BlackRaincoat/godot-yandex-ads |
 | Issues URL | https://github.com/BlackRaincoat/godot-yandex-ads/issues |
-| Download URL | https://github.com/BlackRaincoat/godot-yandex-ads/releases/download/v1.1.0/GodotYandexAds-1.1.0.zip |
+| Download URL | https://github.com/BlackRaincoat/godot-yandex-ads/releases/download/v1.2.0/GodotYandexAds-1.2.0.zip |
 | Icon URL | https://raw.githubusercontent.com/BlackRaincoat/godot-yandex-ads/main/.assetlib/icon.png |
 | License | MIT |
 | Preview 1 | Image, https://raw.githubusercontent.com/BlackRaincoat/godot-yandex-ads/main/.assetlib/screenshot-demo.png (same URL as thumbnail) |
@@ -24,10 +24,10 @@ the release ZIP contains `addons/GodotYandexAds/` ready to drop into a project.
 ## Description
 
 ```
-Android plugin for Yandex Mobile Ads SDK 8.7.1 (Godot 4.6+, v2 Android plugin, Kotlin).
+Android plugin for Yandex Mobile Ads SDK 8.8.1 (Godot 4.6+, v2 Android plugin, Kotlin).
 
 Features:
-- Interstitial, rewarded and banner ads.
+- Interstitial, rewarded, app open and banner ads.
 - Every SDK event is a signal: loaded, failed_to_load(code, message), shown, failed_to_show(message), impression(json), clicked, dismissed, rewarded(type, amount), banner_loaded / banner_clicked.
 - Every signal carries the ad unit id, so several ad units of one format can be used at once.
 - Banners are placed at the top or bottom inside the safe area (status bar, navigation bar and camera cutout are respected).
@@ -43,15 +43,13 @@ Quick start:
 
 Includes migration notes from noctisalamandra/godot-yandex-ads-android. Documentation in English and Russian in the repository README.
 
-Android only. Tested with Godot 4.6.3 and 4.7.2 on Android 17.
+Android only. Tested with Godot 4.6.3, 4.7.2 and 4.8 on Android 17.
 ```
 
 ## Updating a release
 
-Pending for the next edit: the live description still says "Tested with Godot 4.6.3"; the next
-edit should use the Description above ("Tested with Godot 4.6.3 and 4.7.2"). Submit only one edit at a
-time: a second edit while one is pending is rejected as a duplicate.
+Submit only one edit at a time: a second edit while one is pending is rejected as a duplicate.
 
 1. Bump `pluginVersion` in `plugin/build.gradle.kts`, run `./gradlew assemble :plugin:zipAddon`.
 2. Tag, `gh release create vX.Y.Z plugin/build/dist/GodotYandexAds-X.Y.Z.zip`.
-3. In the Asset Library, edit https://godotengine.org/asset-library/asset/5615: new Version and Download URL.
+3. In the Asset Library, edit https://godotengine.org/asset-library/asset/5615: new Version, Download URL and Description.

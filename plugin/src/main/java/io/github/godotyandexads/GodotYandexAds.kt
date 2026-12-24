@@ -10,6 +10,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import com.yandex.mobile.ads.appopenad.AppOpenAd
+import com.yandex.mobile.ads.appopenad.AppOpenAdEventListener
+import com.yandex.mobile.ads.appopenad.AppOpenAdLoadListener
+import com.yandex.mobile.ads.appopenad.AppOpenAdLoader
 import com.yandex.mobile.ads.banner.BannerAdEventListener
 import com.yandex.mobile.ads.banner.BannerAdSize
 import com.yandex.mobile.ads.banner.BannerAdView
@@ -68,6 +72,14 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 			SignalInfo("rewarded_dismissed", STR),
 			SignalInfo("rewarded_rewarded", STR, STR, INT),
 
+			SignalInfo("app_open_loaded", STR),
+			SignalInfo("app_open_failed_to_load", STR, INT, STR),
+			SignalInfo("app_open_shown", STR),
+			SignalInfo("app_open_failed_to_show", STR, STR),
+			SignalInfo("app_open_impression", STR, STR),
+			SignalInfo("app_open_clicked", STR),
+			SignalInfo("app_open_dismissed", STR),
+
 			SignalInfo("banner_loaded", STR),
 			SignalInfo("banner_failed_to_load", STR, INT, STR),
 			SignalInfo("banner_impression", STR, STR),
@@ -89,6 +101,11 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 	private val rewardedLoading: MutableSet<String> = ConcurrentHashMap.newKeySet()
 	private val rewardedReady = ConcurrentHashMap<String, RewardedAd>()
 	private val rewardedShowing = HashMap<String, RewardedAd>()
+
+	private val appOpenLoaders = HashMap<String, AppOpenAdLoader>()
+	private val appOpenLoading: MutableSet<String> = ConcurrentHashMap.newKeySet()
+	private val appOpenReady = ConcurrentHashMap<String, AppOpenAd>()
+	private val appOpenShowing = HashMap<String, AppOpenAd>()
 
 	private var bannerLayer: FrameLayout? = null
 	private val banners = HashMap<String, BannerAdView>()
@@ -126,10 +143,13 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 		bannerSizes.clear()
 		interstitialLoaders.values.forEach { it.cancelLoading() }
 		rewardedLoaders.values.forEach { it.cancelLoading() }
+		appOpenLoaders.values.forEach { it.cancelLoading() }
 		interstitialReady.values.forEach { it.setAdEventListener(null) }
 		rewardedReady.values.forEach { it.setAdEventListener(null) }
+		appOpenReady.values.forEach { it.setAdEventListener(null) }
 		interstitialReady.clear()
 		rewardedReady.clear()
+		appOpenReady.clear()
 		bannerLayer = null
 		super.onMainDestroy()
 	}
@@ -362,6 +382,92 @@ class GodotYandexAds(godot: Godot) : GodotPlugin(godot) {
 		rewardedReady.remove(adUnitId)?.setAdEventListener(null)
 		rewardedLoading.remove(adUnitId)
 		ui { rewardedLoaders.remove(adUnitId)?.cancelLoading() }
+	}
+
+	// ---------------------------------------------------------------------------------------------
+	// App open
+	// ---------------------------------------------------------------------------------------------
+
+	/** Loads an app open ad. Emits `app_open_loaded` or `app_open_failed_to_load`. */
+	@UsedByGodot
+	fun load_app_open(adUnitId: String) {
+		val ctx = activity?.applicationContext ?: return
+		if (appOpenReady.containsKey(adUnitId)) {
+			emit("app_open_loaded", adUnitId)
+			return
+		}
+		if (!appOpenLoading.add(adUnitId)) return // already loading
+		ui {
+			val loader = appOpenLoaders.getOrPut(adUnitId) { AppOpenAdLoader(ctx) }
+			loader.loadAd(request(adUnitId), object : AppOpenAdLoadListener {
+				override fun onAdLoaded(ad: AppOpenAd) {
+					appOpenLoading.remove(adUnitId)
+					appOpenReady[adUnitId] = ad
+					emit("app_open_loaded", adUnitId)
+				}
+
+				override fun onAdFailedToLoad(error: AdRequestError) {
+					appOpenLoading.remove(adUnitId)
+					emit("app_open_failed_to_load", adUnitId, error.code, error.description)
+				}
+			})
+		}
+	}
+
+	@UsedByGodot
+	fun is_app_open_loaded(adUnitId: String): Boolean = appOpenReady.containsKey(adUnitId)
+
+	@UsedByGodot
+	fun is_app_open_loading(adUnitId: String): Boolean = appOpenLoading.contains(adUnitId)
+
+	/**
+	 * Shows a loaded app open ad. Returns false (and emits `app_open_failed_to_show`)
+	 * if nothing is loaded for this ad unit. The ad is consumed: load again after it closes.
+	 */
+	@UsedByGodot
+	fun show_app_open(adUnitId: String): Boolean {
+		val a = activity
+		val ad = appOpenReady.remove(adUnitId)
+		if (ad == null || a == null) {
+			emit("app_open_failed_to_show", adUnitId, if (ad == null) "Ad is not loaded" else "No activity")
+			return false
+		}
+		ui {
+			appOpenShowing[adUnitId] = ad
+			ad.setAdEventListener(object : AppOpenAdEventListener {
+				override fun onAdShown() = emit("app_open_shown", adUnitId)
+
+				override fun onAdFailedToShow(adError: AdError) {
+					release()
+					emit("app_open_failed_to_show", adUnitId, adError.description)
+				}
+
+				override fun onAdDismissed() {
+					release()
+					emit("app_open_dismissed", adUnitId)
+				}
+
+				override fun onAdClicked() = emit("app_open_clicked", adUnitId)
+
+				override fun onAdImpression(impressionData: ImpressionData?) =
+					emit("app_open_impression", adUnitId, impressionJson(impressionData))
+
+				private fun release() {
+					ad.setAdEventListener(null)
+					if (appOpenShowing[adUnitId] === ad) appOpenShowing.remove(adUnitId)
+				}
+			})
+			ad.show(a)
+		}
+		return true
+	}
+
+	/** Drops a loaded-but-unshown app open ad and cancels a pending load. */
+	@UsedByGodot
+	fun destroy_app_open(adUnitId: String) {
+		appOpenReady.remove(adUnitId)?.setAdEventListener(null)
+		appOpenLoading.remove(adUnitId)
+		ui { appOpenLoaders.remove(adUnitId)?.cancelLoading() }
 	}
 
 	// ---------------------------------------------------------------------------------------------

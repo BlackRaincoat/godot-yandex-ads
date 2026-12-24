@@ -3,11 +3,14 @@ extends Control
 
 const INTERSTITIAL := YandexAds.DEMO_INTERSTITIAL
 const REWARDED := YandexAds.DEMO_REWARDED
+const APP_OPEN := YandexAds.DEMO_APP_OPEN
 const BANNER := YandexAds.DEMO_BANNER
 
 var _log: RichTextLabel
 var _coins := 0
 var _coins_label: Label
+var _app_open_on_resume := false
+var _fullscreen_ad_open := false
 
 
 func _ready() -> void:
@@ -16,9 +19,23 @@ func _ready() -> void:
 		YandexAds.connect(s, _on_any_signal.bind(s))
 	YandexAds.rewarded_rewarded.connect(_on_rewarded)
 
+	for format in ["interstitial", "rewarded", "app_open"]:
+		YandexAds.connect(format + "_shown", func(_id: String) -> void: _fullscreen_ad_open = true)
+
 	_add_log("available: %s, SDK %s" % [YandexAds.is_available(), YandexAds.get_sdk_version()])
 	YandexAds.enable_logging(true)
 	YandexAds.initialize()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_RESUMED:
+		return
+	# Closing a fullscreen ad also resumes the game: don't answer it with another ad.
+	if _fullscreen_ad_open:
+		_fullscreen_ad_open = false
+	elif _app_open_on_resume and YandexAds.is_app_open_loaded(APP_OPEN):
+		_add_log("resumed -> show app open")
+		YandexAds.show_app_open(APP_OPEN)
 
 
 func _on_any_signal(a = null, b = null, c = null, d = null) -> void:
@@ -74,8 +91,18 @@ func _build_ui() -> void:
 		["Show rewarded", func() -> void: _add_log("show -> %s" % YandexAds.show_rewarded(REWARDED))],
 	])
 	_row(box, [
-		["Is loaded?", func() -> void: _add_log("interstitial=%s rewarded=%s" % [
-			YandexAds.is_interstitial_loaded(INTERSTITIAL), YandexAds.is_rewarded_loaded(REWARDED)])],
+		["Load app open", func() -> void: YandexAds.load_app_open(APP_OPEN)],
+		["Show app open", func() -> void: _add_log("show -> %s" % YandexAds.show_app_open(APP_OPEN))],
+	])
+	_row(box, [
+		["App open on resume", func() -> void:
+			_app_open_on_resume = not _app_open_on_resume
+			_add_log("app open on resume = %s" % _app_open_on_resume)],
+		["Is loaded?", func() -> void: _add_log("interstitial=%s rewarded=%s app_open=%s" % [
+			YandexAds.is_interstitial_loaded(INTERSTITIAL), YandexAds.is_rewarded_loaded(REWARDED),
+			YandexAds.is_app_open_loaded(APP_OPEN)])],
+	])
+	_row(box, [
 		["Debug panel", func() -> void: YandexAds.show_debug_panel()],
 	])
 	_row(box, [
